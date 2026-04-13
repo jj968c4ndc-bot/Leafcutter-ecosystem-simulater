@@ -452,31 +452,183 @@ function TextInput(props: {
 }) {
   return (
     <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
-      <span style={{ color: "#7ae
+      <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>{props.label}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={props.value}
+        placeholder={props.placeholder ?? ""}
+        onChange={(e) => props.onChange(e.target.value)}
+        style={inputStyle}
+      />
+    </label>
+  )
+}
+
+const inputStyle: React.CSSProperties = {
+  width: "100%",
+  minWidth: 0,
+  boxSizing: "border-box",
+  padding: "12px 14px",
+  border: "2px solid #00c7ff",
+  background: "#000",
+  color: "#fff",
+  fontSize: 14,
+  fontFamily: '"Courier New", monospace',
+  outline: "none",
+}
+
+const selectStyle: React.CSSProperties = {
+  ...inputStyle,
+  appearance: "none",
+}
+
+const cardStyle: React.CSSProperties = {
+  border: "2px solid #00c7ff",
+  background: "#000",
+  padding: 16,
+  borderRadius: 0,
+  boxShadow: "0 0 0 2px rgba(0,199,255,.12) inset",
+  minWidth: 0,
+}
+
+const buttonStyle: React.CSSProperties = {
+  padding: "12px 16px",
+  border: "2px solid #ffe100",
+  background: "#03c",
+  color: "#ffe100",
+  textTransform: "uppercase",
+  fontWeight: 700,
+  cursor: "pointer",
+  fontFamily: '"Courier New", monospace',
+  fontSize: 14,
+}
+
+function emptyForm(): FormState {
+  return {
+    scenarioName: "",
+    speciesKey: "",
+    season: "",
+    antCount: "",
+    temperature: "",
+    humidity: "",
+    rainfall: "",
+    predatorPressure: "",
+    terrainDifficulty: "",
+    foodAbundance: "",
+    fungusHealth: "",
+    diseaseSeverity: "",
+    stormSeverity: "",
+    heatwaveSeverity: "",
+    humanSeverity: "",
+    competitionSeverity: "",
+    days: "",
+  }
+}
+
+function parseRequiredNumber(value: string, label: string) {
+  const trimmed = value.trim()
+  if (!trimmed) throw new Error(`${label} is required`)
+  const num = Number(trimmed)
+  if (!Number.isFinite(num)) throw new Error(`${label} must be a number`)
+  return num
+}
+
+function toPayload(form: FormState): Payload {
+  if (!form.speciesKey) throw new Error("Leafcutter species is required")
+  if (!form.season) throw new Error("Season is required")
+
+  return {
+    scenarioName: form.scenarioName.trim() || "Custom Scenario",
+    speciesKey: form.speciesKey,
+    season: form.season,
+    antCount: parseRequiredNumber(form.antCount, "Colony size"),
+    temperature: parseRequiredNumber(form.temperature, "Temperature"),
+    humidity: parseRequiredNumber(form.humidity, "Humidity"),
+    rainfall: parseRequiredNumber(form.rainfall, "Rainfall"),
+    predatorPressure: parseRequiredNumber(form.predatorPressure, "Predator pressure"),
+    terrainDifficulty: parseRequiredNumber(form.terrainDifficulty, "Terrain difficulty"),
+    foodAbundance: parseRequiredNumber(form.foodAbundance, "Food abundance"),
+    fungusHealth: parseRequiredNumber(form.fungusHealth, "Fungus health"),
+    diseaseSeverity: parseRequiredNumber(form.diseaseSeverity, "Disease severity"),
+    stormSeverity: parseRequiredNumber(form.stormSeverity, "Storm severity"),
+    heatwaveSeverity: parseRequiredNumber(form.heatwaveSeverity, "Heatwave severity"),
+    humanSeverity: parseRequiredNumber(form.humanSeverity, "Human disturbance"),
+    competitionSeverity: parseRequiredNumber(form.competitionSeverity, "Competition severity"),
+    days: parseRequiredNumber(form.days, "Time-series days"),
+  }
+}
 
 export default function LeafcutterFramerSimulator() {
-  const [form, setForm] = React.useState<Payload>({
-    scenarioName: "Field Scenario 1",
-    speciesKey: "atta_colombica",
-    antCount: 2_000_000,
-    season: "summer",
-    temperature: 27,
-    humidity: 78,
-    rainfall: 12,
-    predatorPressure: 0.3,
-    terrainDifficulty: 0.4,
-    foodAbundance: 0.85,
-    fungusHealth: 0.9,
-    diseaseSeverity: 0.1,
-    stormSeverity: 0,
-    heatwaveSeverity: 0,
-    humanSeverity: 0,
-    competitionSeverity: 0,
-    days: 30,
-  })
+  const [form, setForm] = React.useState<FormState>(emptyForm())
+  const [selectedPreset, setSelectedPreset] = React.useState("")
+  const [error, setError] = React.useState("")
+  const [result, setResult] = React.useState<ReturnType<typeof simulateLeafGathering> | null>(null)
+  const [series, setSeries] = React.useState<ReturnType<typeof simulateOverTime>>([])
+  const [comparison, setComparison] = React.useState<Array<{
+    name: string
+    species: string
+    ants: number
+    harvest: number
+    modifier: number
+  }>>([])
 
-  const result = React.useMemo(() => simulateLeafGathering(form), [form])
-  const series = React.useMemo(() => simulateOverTime(form, form.days), [form])
+  const updateField = (key: keyof FormState, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const applyPreset = (key: string) => {
+    setSelectedPreset(key)
+    if (!key) return
+    const p = CLIMATE_PRESETS[key]
+    setForm((prev) => ({
+      ...prev,
+      scenarioName: p.label,
+      season: p.season,
+      temperature: String(p.temperature),
+      humidity: String(p.humidity),
+      rainfall: String(p.rainfall),
+      predatorPressure: String(p.predatorPressure),
+      terrainDifficulty: String(p.terrainDifficulty),
+      foodAbundance: String(p.foodAbundance),
+      fungusHealth: String(p.fungusHealth),
+      diseaseSeverity: String(p.diseaseSeverity),
+      stormSeverity: String(p.stormSeverity),
+      heatwaveSeverity: String(p.heatwaveSeverity),
+      humanSeverity: String(p.humanSeverity),
+      competitionSeverity: String(p.competitionSeverity),
+    }))
+  }
+
+  const runCalculation = () => {
+    try {
+      const payload = toPayload(form)
+      const nextResult = simulateLeafGathering(payload)
+      const nextSeries = simulateOverTime(payload, payload.days)
+      setResult(nextResult)
+      setSeries(nextSeries)
+      setError("")
+      return nextResult
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to calculate")
+      return null
+    }
+  }
+
+  const addComparison = () => {
+    const nextResult = result ?? runCalculation()
+    if (!nextResult) return
+    setComparison((prev) => [
+      ...prev,
+      {
+        name: nextResult.inputs.scenarioName,
+        species: nextResult.species,
+        ants: nextResult.antCount,
+        harvest: nextResult.estimatedLeafAreaM2PerDay,
+        modifier: nextResult.environmentModifier,
+      },
+    ])
+  }
 
   return (
     <div
@@ -487,6 +639,7 @@ export default function LeafcutterFramerSimulator() {
         color: "#f5f5f5",
         padding: 20,
         fontFamily: '"Courier New", monospace',
+        boxSizing: "border-box",
       }}
     >
       <div
@@ -499,168 +652,177 @@ export default function LeafcutterFramerSimulator() {
           textTransform: "uppercase",
           fontWeight: 700,
           fontSize: 44,
+          boxSizing: "border-box",
         }}
       >
         Leafcutter Ecosystem Simulator
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 16 }}>
-        <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16, alignItems: "start" }}>
+        <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
           <div style={cardStyle}>
             <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
               Run Calculator
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-              <label style={{ display: "grid", gap: 6 }}>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, minWidth: 0 }}>
+              <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
                 <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Scenario Name</span>
-                <input
-                  value={form.scenarioName}
-                  onChange={(e) => setForm({ ...form, scenarioName: e.target.value })}
-                  style={inputStyle}
-                />
+                <input value={form.scenarioName} onChange={(e) => updateField("scenarioName", e.target.value)} style={inputStyle} placeholder="Enter scenario name" />
               </label>
 
-              <label style={{ display: "grid", gap: 6 }}>
+              <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
                 <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Climate Preset</span>
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const key = e.target.value
-                    if (!key) return
-                    const p = CLIMATE_PRESETS[key]
-                    setForm({ ...form, ...p, scenarioName: p.label })
-                  }}
-                  style={inputStyle}
-                >
+                <select value={selectedPreset} onChange={(e) => applyPreset(e.target.value)} style={selectStyle}>
                   <option value="">Custom</option>
                   {Object.entries(CLIMATE_PRESETS).map(([key, value]) => (
-                    <option key={key} value={key}>
-                      {value.label}
-                    </option>
+                    <option key={key} value={key}>{value.label}</option>
                   ))}
                 </select>
               </label>
 
-              <label style={{ display: "grid", gap: 6 }}>
+              <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
                 <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Leafcutter Species</span>
-                <select
-                  value={form.speciesKey}
-                  onChange={(e) => setForm({ ...form, speciesKey: e.target.value })}
-                  style={inputStyle}
-                >
+                <select value={form.speciesKey} onChange={(e) => updateField("speciesKey", e.target.value)} style={selectStyle}>
+                  <option value="">Choose species</option>
                   {Object.entries(SPECIES_DB).map(([key, value]) => (
-                    <option key={key} value={key}>
-                      {value.name}
-                    </option>
+                    <option key={key} value={key}>{value.name}</option>
                   ))}
                 </select>
               </label>
 
-              <label style={{ display: "grid", gap: 6 }}>
+              <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
                 <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Season</span>
-                <select
-                  value={form.season}
-                  onChange={(e) => setForm({ ...form, season: e.target.value })}
-                  style={inputStyle}
-                >
-                  {[
-                    "spring",
-                    "summer",
-                    "autumn",
-                    "winter",
-                    "wet",
-                    "dry",
-                  ].map((season) => (
-                    <option key={season} value={season}>
-                      {season}
-                    </option>
+                <select value={form.season} onChange={(e) => updateField("season", e.target.value)} style={selectStyle}>
+                  <option value="">Choose season</option>
+                  {["spring", "summer", "autumn", "winter", "wet", "dry"].map((season) => (
+                    <option key={season} value={season}>{season}</option>
                   ))}
                 </select>
               </label>
 
-              <NumberInput label="Colony Size (workers)" value={form.antCount} min={1} step={1} onChange={(v) => setForm({ ...form, antCount: v })} />
-              <NumberInput label="Temperature (°C)" value={form.temperature} step={0.1} onChange={(v) => setForm({ ...form, temperature: v })} />
-              <NumberInput label="Humidity (%)" value={form.humidity} min={0} max={100} step={0.1} onChange={(v) => setForm({ ...form, humidity: v })} />
-              <NumberInput label="Rainfall (mm/day)" value={form.rainfall} min={0} step={0.1} onChange={(v) => setForm({ ...form, rainfall: v })} />
-              <NumberInput label="Predator Pressure (0–1)" value={form.predatorPressure} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, predatorPressure: v })} />
-              <NumberInput label="Terrain Difficulty (0–1)" value={form.terrainDifficulty} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, terrainDifficulty: v })} />
-              <NumberInput label="Food Abundance (0–1)" value={form.foodAbundance} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, foodAbundance: v })} />
-              <NumberInput label="Fungus Health (0–1)" value={form.fungusHealth} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, fungusHealth: v })} />
-              <NumberInput label="Disease Severity (0–1)" value={form.diseaseSeverity} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, diseaseSeverity: v })} />
-              <NumberInput label="Storm Severity (0–1)" value={form.stormSeverity} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, stormSeverity: v })} />
-              <NumberInput label="Heatwave Severity (0–1)" value={form.heatwaveSeverity} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, heatwaveSeverity: v })} />
-              <NumberInput label="Human Disturbance (0–1)" value={form.humanSeverity} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, humanSeverity: v })} />
-              <NumberInput label="Competition Severity (0–1)" value={form.competitionSeverity} min={0} max={1} step={0.01} onChange={(v) => setForm({ ...form, competitionSeverity: v })} />
-              <NumberInput label="Time-Series Days" value={form.days} min={1} max={365} step={1} onChange={(v) => setForm({ ...form, days: v })} />
+              <TextInput label="Colony Size (workers)" value={form.antCount} placeholder="e.g. 2000000" onChange={(v) => updateField("antCount", v)} />
+              <TextInput label="Temperature (°C)" value={form.temperature} placeholder="e.g. 27" onChange={(v) => updateField("temperature", v)} />
+              <TextInput label="Humidity (%)" value={form.humidity} placeholder="e.g. 78" onChange={(v) => updateField("humidity", v)} />
+              <TextInput label="Rainfall (mm/day)" value={form.rainfall} placeholder="e.g. 12" onChange={(v) => updateField("rainfall", v)} />
+              <TextInput label="Predator Pressure (0–1)" value={form.predatorPressure} placeholder="e.g. 0.3" onChange={(v) => updateField("predatorPressure", v)} />
+              <TextInput label="Terrain Difficulty (0–1)" value={form.terrainDifficulty} placeholder="e.g. 0.4" onChange={(v) => updateField("terrainDifficulty", v)} />
+              <TextInput label="Food Abundance (0–1)" value={form.foodAbundance} placeholder="e.g. 0.85" onChange={(v) => updateField("foodAbundance", v)} />
+              <TextInput label="Fungus Health (0–1)" value={form.fungusHealth} placeholder="e.g. 0.9" onChange={(v) => updateField("fungusHealth", v)} />
+              <TextInput label="Disease Severity (0–1)" value={form.diseaseSeverity} placeholder="e.g. 0.1" onChange={(v) => updateField("diseaseSeverity", v)} />
+              <TextInput label="Storm Severity (0–1)" value={form.stormSeverity} placeholder="e.g. 0" onChange={(v) => updateField("stormSeverity", v)} />
+              <TextInput label="Heatwave Severity (0–1)" value={form.heatwaveSeverity} placeholder="e.g. 0" onChange={(v) => updateField("heatwaveSeverity", v)} />
+              <TextInput label="Human Disturbance (0–1)" value={form.humanSeverity} placeholder="e.g. 0" onChange={(v) => updateField("humanSeverity", v)} />
+              <TextInput label="Competition Severity (0–1)" value={form.competitionSeverity} placeholder="e.g. 0" onChange={(v) => updateField("competitionSeverity", v)} />
+              <TextInput label="Time-Series Days" value={form.days} placeholder="e.g. 30" onChange={(v) => updateField("days", v)} />
             </div>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 16 }}>
+              <button style={buttonStyle} onClick={runCalculation}>Calculate</button>
+              <button style={buttonStyle} onClick={addComparison}>Add To Comparison</button>
+              <button style={buttonStyle} onClick={() => {
+                setForm(emptyForm())
+                setSelectedPreset("")
+                setResult(null)
+                setSeries([])
+                setError("")
+              }}>Clear</button>
+            </div>
+
+            {error ? <div style={{ marginTop: 12, color: "#ff8c8c" }}>{error}</div> : null}
           </div>
 
-          <div style={cardStyle}>
-            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
-              Results
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
-              {[
-                ["Scenario", result.inputs.scenarioName],
-                ["Species", result.species],
-                ["Colony Size", `${result.antCount.toLocaleString()} workers`],
-                ["Reference Colony", `${result.referenceWorkers.toLocaleString()} workers`],
-                ["Leaf Harvest", `${result.estimatedLeafAreaM2PerDay.toFixed(3)} m²/day`],
-                ["Leaf Harvest", `${result.estimatedLeafAreaCm2PerDay.toLocaleString()} cm²/day`],
-                ["Environment Modifier", `${result.environmentModifier} unitless`],
-                ["Colony Scaling", `${result.colonyScaling} unitless`],
-              ].map(([label, value]) => (
-                <div key={String(label) + String(value)} style={{ border: "2px solid #ffe100", background: "#00134d", padding: 12, borderRadius: 12 }}>
-                  <div style={{ color: "#00c7ff", fontSize: 14, textTransform: "uppercase", marginBottom: 6 }}>{label}</div>
-                  <div style={{ fontSize: 16, fontWeight: 700 }}>{value}</div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ border: "2px solid #ff38a5", background: "rgba(255,56,165,.08)", padding: 12, marginTop: 14, borderRadius: 12 }}>
-              <div><strong>Harvest basis:</strong> {result.harvestBasis}</div>
-              <div style={{ marginTop: 6 }}><strong>Substrate note:</strong> {result.substrateNote}</div>
-              <div style={{ marginTop: 6 }}><strong>Scientific note:</strong> {result.scientificNote}</div>
-            </div>
-
-            <div style={{ border: "2px solid #00ff87", background: "rgba(0,255,135,.07)", padding: 12, marginTop: 14, borderRadius: 12 }}>
-              <div style={{ color: "#00ff87", textTransform: "uppercase", fontSize: 14, marginBottom: 8 }}>
-                Closest ecological narrative: {result.impactClosestCount.toLocaleString()} ants
+          {comparison.length > 0 ? (
+            <div style={cardStyle}>
+              <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
+                Comparison
               </div>
-              <div>{result.impactNarrative}</div>
+              <div style={{ display: "grid", gap: 10 }}>
+                {comparison.map((item, index) => (
+                  <div key={`${item.name}-${index}`} style={{ border: "1px solid rgba(0,199,255,.35)", padding: 12, borderRadius: 0 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700 }}>{item.name}</div>
+                    <div style={{ marginTop: 6 }}>{item.species}</div>
+                    <div style={{ marginTop: 6 }}>{item.ants.toLocaleString()} workers</div>
+                    <div style={{ marginTop: 6 }}>{item.harvest.toFixed(3)} m²/day</div>
+                    <div style={{ marginTop: 6 }}>Environment modifier: {item.modifier}</div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : null}
+
+          {result ? (
+            <div style={cardStyle}>
+              <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
+                Results
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
+                {[
+                  ["Scenario", result.inputs.scenarioName],
+                  ["Species", result.species],
+                  ["Colony Size", `${result.antCount.toLocaleString()} workers`],
+                  ["Reference Colony", `${result.referenceWorkers.toLocaleString()} workers`],
+                  ["Leaf Harvest", `${result.estimatedLeafAreaM2PerDay.toFixed(3)} m²/day`],
+                  ["Leaf Harvest", `${result.estimatedLeafAreaCm2PerDay.toLocaleString()} cm²/day`],
+                  ["Environment Modifier", `${result.environmentModifier} unitless`],
+                  ["Colony Scaling", `${result.colonyScaling} unitless`],
+                ].map(([label, value]) => (
+                  <div key={String(label) + String(value)} style={{ border: "2px solid #ffe100", background: "#00134d", padding: 12, borderRadius: 0, minWidth: 0 }}>
+                    <div style={{ color: "#00c7ff", fontSize: 14, textTransform: "uppercase", marginBottom: 6 }}>{label}</div>
+                    <div style={{ fontSize: 16, fontWeight: 700, overflowWrap: "anywhere" }}>{value}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ border: "2px solid #ff38a5", background: "rgba(255,56,165,.08)", padding: 12, marginTop: 14, borderRadius: 0 }}>
+                <div><strong>Harvest basis:</strong> {result.harvestBasis}</div>
+                <div style={{ marginTop: 6 }}><strong>Substrate note:</strong> {result.substrateNote}</div>
+                <div style={{ marginTop: 6 }}><strong>Scientific note:</strong> {result.scientificNote}</div>
+              </div>
+
+              <div style={{ border: "2px solid #00ff87", background: "rgba(0,255,135,.07)", padding: 12, marginTop: 14, borderRadius: 0 }}>
+                <div style={{ color: "#00ff87", textTransform: "uppercase", fontSize: 14, marginBottom: 8 }}>
+                  Closest ecological narrative: {result.impactClosestCount.toLocaleString()} ants
+                </div>
+                <div>{result.impactNarrative}</div>
+              </div>
+            </div>
+          ) : null}
         </div>
 
-        <div style={{ display: "grid", gap: 16 }}>
-          <div style={cardStyle}>
-            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
-              Modifier Breakdown
+        <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
+          {result ? (
+            <div style={cardStyle}>
+              <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
+                Modifier Breakdown
+              </div>
+              <div style={{ display: "grid", gap: 8 }}>
+                {Object.entries(result.breakdown).map(([key, value]) => (
+                  <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid rgba(0,199,255,.25)", paddingBottom: 6 }}>
+                    <span style={{ textTransform: "capitalize" }}>{key.replaceAll("_", " ")}</span>
+                    <span>{Number(value).toFixed(4)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div style={{ display: "grid", gap: 8 }}>
-              {Object.entries(result.breakdown).map(([key, value]) => (
-                <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid rgba(0,199,255,.25)", paddingBottom: 6 }}>
-                  <span style={{ textTransform: "capitalize" }}>{key.replaceAll("_", " ")}</span>
-                  <span>{Number(value).toFixed(4)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          ) : null}
 
-          <div style={cardStyle}>
-            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
-              Harvest Through Time
+          {series.length > 0 ? (
+            <div style={cardStyle}>
+              <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
+                Harvest Through Time
+              </div>
+              <div style={{ display: "grid", gap: 8, maxHeight: 420, overflow: "auto" }}>
+                {series.map((row) => (
+                  <div key={row.date} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, fontSize: 14, borderBottom: "1px solid rgba(0,199,255,.25)", paddingBottom: 6 }}>
+                    <span>{row.date}</span>
+                    <span>{row.leaf_area_m2_day.toFixed(3)} m²/day</span>
+                    <span>{row.temperature_c.toFixed(1)}°C / {row.rainfall_mm.toFixed(1)} mm</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div style={{ display: "grid", gap: 8, maxHeight: 420, overflow: "auto" }}>
-              {series.map((row) => (
-                <div key={row.date} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, fontSize: 14, borderBottom: "1px solid rgba(0,199,255,.25)", paddingBottom: 6 }}>
-                  <span>{row.date}</span>
-                  <span>{row.leaf_area_m2_day.toFixed(3)} m²/day</span>
-                  <span>{row.temperature_c.toFixed(1)}°C / {row.rainfall_mm.toFixed(1)} mm</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          ) : null}
 
           <div style={cardStyle}>
             <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
@@ -668,7 +830,7 @@ export default function LeafcutterFramerSimulator() {
             </div>
             <div style={{ display: "grid", gap: 12 }}>
               {Object.values(SPECIES_DB).map((species) => (
-                <div key={species.name} style={{ border: "1px solid rgba(0,199,255,.3)", padding: 12, borderRadius: 12 }}>
+                <div key={species.name} style={{ border: "1px solid rgba(0,199,255,.3)", padding: 12, borderRadius: 0 }}>
                   <div style={{ fontWeight: 700 }}>{species.name}</div>
                   <div style={{ fontSize: 14, color: "#7ae4ff", marginTop: 4 }}>{species.genus}</div>
                   <div style={{ fontSize: 14, marginTop: 8 }}>{species.reference_workers.toLocaleString()} reference workers</div>
@@ -683,4 +845,3 @@ export default function LeafcutterFramerSimulator() {
     </div>
   )
 }
-
