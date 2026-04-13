@@ -452,7 +452,57 @@ function TextInput(props: {
 }) {
   return (
     <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
-      <span style={{ color: "#7ae
+      <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>{props.label}</span>
+      <input
+        value={props.value}
+        placeholder={props.placeholder}
+        onChange={(e) => props.onChange(e.target.value)}
+        style={inputStyle}
+      />
+    </label>
+  )
+}
+
+function NumberInput(props: {
+  label: string
+  value: number
+  min?: number
+  max?: number
+  step?: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
+      <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>{props.label}</span>
+      <input
+        type="number"
+        value={props.value}
+        min={props.min}
+        max={props.max}
+        step={props.step}
+        onChange={(e) => props.onChange(Number(e.target.value))}
+        style={inputStyle}
+      />
+    </label>
+  )
+}
+
+const inputStyle: React.CSSProperties = {
+  background: "#111",
+  color: "#f5f5f5",
+  border: "1px solid rgba(0,199,255,.4)",
+  borderRadius: 8,
+  padding: "8px 12px",
+  fontFamily: '"Courier New", monospace',
+  fontSize: 14,
+}
+
+const cardStyle: React.CSSProperties = {
+  background: "rgba(0,20,40,.85)",
+  border: "1px solid rgba(0,199,255,.3)",
+  borderRadius: 12,
+  padding: 16,
+}
 
 export default function LeafcutterFramerSimulator() {
   const [form, setForm] = React.useState<Payload>({
