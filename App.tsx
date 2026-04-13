@@ -51,6 +51,26 @@ type Payload = {
   days: number
 }
 
+type FormState = {
+  scenarioName: string
+  speciesKey: string
+  season: string
+  antCount: string
+  temperature: string
+  humidity: string
+  rainfall: string
+  predatorPressure: string
+  terrainDifficulty: string
+  foodAbundance: string
+  fungusHealth: string
+  diseaseSeverity: string
+  stormSeverity: string
+  heatwaveSeverity: string
+  humanSeverity: string
+  competitionSeverity: string
+  days: string
+}
+
 const BASELINE_ATTA_COLOMBICA_AREA_M2_PER_DAY = 10.2
 
 const SPECIES_DB: Record<string, Species> = {
@@ -406,12 +426,8 @@ function simulateOverTime(payload: Payload, days: number) {
 
     varied.temperature = Number((Number(payload.temperature || 27) + tempShift).toFixed(2))
     varied.rainfall = Number(Math.max(0, Number(payload.rainfall || 12) + rainShift).toFixed(2))
-    varied.foodAbundance = Number(
-      clamp(Number(payload.foodAbundance || 0.85) + foodShift, 0, 1).toFixed(3)
-    )
-    varied.fungusHealth = Number(
-      clamp(Number(payload.fungusHealth || 0.9) + fungusShift, 0, 1).toFixed(3)
-    )
+    varied.foodAbundance = Number(clamp(Number(payload.foodAbundance || 0.85) + foodShift, 0, 1).toFixed(3))
+    varied.fungusHealth = Number(clamp(Number(payload.fungusHealth || 0.9) + fungusShift, 0, 1).toFixed(3))
 
     const sim = simulateLeafGathering(varied)
     const date = new Date()
@@ -428,51 +444,17 @@ function simulateOverTime(payload: Payload, days: number) {
   return results
 }
 
-function NumberInput(props: {
+function TextInput(props: {
   label: string
-  value: number
-  min?: number
-  max?: number
-  step?: number
-  onChange: (value: number) => void
+  value: string
+  placeholder?: string
+  onChange: (value: string) => void
 }) {
   return (
-    <label style={{ display: "grid", gap: 6 }}>
-      <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>
-        {props.label}
-      </span>
-      <input
-        type="number"
-        value={props.value}
-        min={props.min}
-        max={props.max}
-        step={props.step ?? 0.01}
-        onChange={(e) => props.onChange(Number(e.target.value))}
-        style={inputStyle}
-      />
-    </label>
-  )
-}
+    <label style={{ display: "grid", gap: 6, minWidth: 0 }}>
+      <span style={{ color: "#7ae
 
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  padding: "10px 12px",
-  border: "2px solid #00c7ff",
-  background: "#000",
-  color: "#fff",
-  fontSize: 14,
-  fontFamily: '"Courier New", monospace',
-}
-
-const cardStyle: React.CSSProperties = {
-  border: "2px solid #00c7ff",
-  background: "#000",
-  padding: 16,
-  borderRadius: 16,
-  boxShadow: "0 0 0 2px rgba(0,199,255,.12) inset",
-}
-
-export default function App() {
+export default function LeafcutterFramerSimulator() {
   const [form, setForm] = React.useState<Payload>({
     scenarioName: "Field Scenario 1",
     speciesKey: "atta_colombica",
@@ -500,12 +482,11 @@ export default function App() {
     <div
       style={{
         width: "100%",
-        minHeight: "100vh",
+        minHeight: "100%",
         background: "#000",
         color: "#f5f5f5",
         padding: 20,
         fontFamily: '"Courier New", monospace',
-        boxSizing: "border-box",
       }}
     >
       <div
@@ -523,25 +504,15 @@ export default function App() {
         Leafcutter Ecosystem Simulator
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
-          gap: 16,
-        }}
-      >
+      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: 16 }}>
         <div style={{ display: "grid", gap: 16 }}>
           <div style={cardStyle}>
-            <div
-              style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}
-            >
+            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
               Run Calculator
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
               <label style={{ display: "grid", gap: 6 }}>
-                <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>
-                  Scenario Name
-                </span>
+                <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Scenario Name</span>
                 <input
                   value={form.scenarioName}
                   onChange={(e) => setForm({ ...form, scenarioName: e.target.value })}
@@ -550,9 +521,7 @@ export default function App() {
               </label>
 
               <label style={{ display: "grid", gap: 6 }}>
-                <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>
-                  Climate Preset
-                </span>
+                <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Climate Preset</span>
                 <select
                   value=""
                   onChange={(e) => {
@@ -573,9 +542,7 @@ export default function App() {
               </label>
 
               <label style={{ display: "grid", gap: 6 }}>
-                <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>
-                  Leafcutter Species
-                </span>
+                <span style={{ color: "#7ae4ff", fontSize: 14, textTransform: "uppercase" }}>Leafcutter Species</span>
                 <select
                   value={form.speciesKey}
                   onChange={(e) => setForm({ ...form, speciesKey: e.target.value })}
@@ -596,7 +563,14 @@ export default function App() {
                   onChange={(e) => setForm({ ...form, season: e.target.value })}
                   style={inputStyle}
                 >
-                  {["spring", "summer", "autumn", "winter", "wet", "dry"].map((season) => (
+                  {[
+                    "spring",
+                    "summer",
+                    "autumn",
+                    "winter",
+                    "wet",
+                    "dry",
+                  ].map((season) => (
                     <option key={season} value={season}>
                       {season}
                     </option>
@@ -622,9 +596,7 @@ export default function App() {
           </div>
 
           <div style={cardStyle}>
-            <div
-              style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}
-            >
+            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
               Results
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
@@ -638,29 +610,20 @@ export default function App() {
                 ["Environment Modifier", `${result.environmentModifier} unitless`],
                 ["Colony Scaling", `${result.colonyScaling} unitless`],
               ].map(([label, value]) => (
-                <div
-                  key={String(label) + String(value)}
-                  style={{ border: "2px solid #ffe100", background: "#00134d", padding: 12, borderRadius: 12 }}
-                >
-                  <div style={{ color: "#00c7ff", fontSize: 14, textTransform: "uppercase", marginBottom: 6 }}>
-                    {label}
-                  </div>
+                <div key={String(label) + String(value)} style={{ border: "2px solid #ffe100", background: "#00134d", padding: 12, borderRadius: 12 }}>
+                  <div style={{ color: "#00c7ff", fontSize: 14, textTransform: "uppercase", marginBottom: 6 }}>{label}</div>
                   <div style={{ fontSize: 16, fontWeight: 700 }}>{value}</div>
                 </div>
               ))}
             </div>
 
-            <div
-              style={{ border: "2px solid #ff38a5", background: "rgba(255,56,165,.08)", padding: 12, marginTop: 14, borderRadius: 12 }}
-            >
+            <div style={{ border: "2px solid #ff38a5", background: "rgba(255,56,165,.08)", padding: 12, marginTop: 14, borderRadius: 12 }}>
               <div><strong>Harvest basis:</strong> {result.harvestBasis}</div>
               <div style={{ marginTop: 6 }}><strong>Substrate note:</strong> {result.substrateNote}</div>
               <div style={{ marginTop: 6 }}><strong>Scientific note:</strong> {result.scientificNote}</div>
             </div>
 
-            <div
-              style={{ border: "2px solid #00ff87", background: "rgba(0,255,135,.07)", padding: 12, marginTop: 14, borderRadius: 12 }}
-            >
+            <div style={{ border: "2px solid #00ff87", background: "rgba(0,255,135,.07)", padding: 12, marginTop: 14, borderRadius: 12 }}>
               <div style={{ color: "#00ff87", textTransform: "uppercase", fontSize: 14, marginBottom: 8 }}>
                 Closest ecological narrative: {result.impactClosestCount.toLocaleString()} ants
               </div>
@@ -671,23 +634,12 @@ export default function App() {
 
         <div style={{ display: "grid", gap: 16 }}>
           <div style={cardStyle}>
-            <div
-              style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}
-            >
+            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
               Modifier Breakdown
             </div>
             <div style={{ display: "grid", gap: 8 }}>
               {Object.entries(result.breakdown).map(([key, value]) => (
-                <div
-                  key={key}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    borderBottom: "1px solid rgba(0,199,255,.25)",
-                    paddingBottom: 6,
-                  }}
-                >
+                <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 12, borderBottom: "1px solid rgba(0,199,255,.25)", paddingBottom: 6 }}>
                   <span style={{ textTransform: "capitalize" }}>{key.replaceAll("_", " ")}</span>
                   <span>{Number(value).toFixed(4)}</span>
                 </div>
@@ -696,51 +648,30 @@ export default function App() {
           </div>
 
           <div style={cardStyle}>
-            <div
-              style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}
-            >
+            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
               Harvest Through Time
             </div>
             <div style={{ display: "grid", gap: 8, maxHeight: 420, overflow: "auto" }}>
               {series.map((row) => (
-                <div
-                  key={row.date}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr 1fr",
-                    gap: 8,
-                    fontSize: 14,
-                    borderBottom: "1px solid rgba(0,199,255,.25)",
-                    paddingBottom: 6,
-                  }}
-                >
+                <div key={row.date} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, fontSize: 14, borderBottom: "1px solid rgba(0,199,255,.25)", paddingBottom: 6 }}>
                   <span>{row.date}</span>
                   <span>{row.leaf_area_m2_day.toFixed(3)} m²/day</span>
-                  <span>
-                    {row.temperature_c.toFixed(1)}°C / {row.rainfall_mm.toFixed(1)} mm
-                  </span>
+                  <span>{row.temperature_c.toFixed(1)}°C / {row.rainfall_mm.toFixed(1)} mm</span>
                 </div>
               ))}
             </div>
           </div>
 
           <div style={cardStyle}>
-            <div
-              style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}
-            >
+            <div style={{ color: "#ffe100", marginBottom: 12, fontWeight: 700, textTransform: "uppercase" }}>
               Species Reference
             </div>
             <div style={{ display: "grid", gap: 12 }}>
               {Object.values(SPECIES_DB).map((species) => (
-                <div
-                  key={species.name}
-                  style={{ border: "1px solid rgba(0,199,255,.3)", padding: 12, borderRadius: 12 }}
-                >
+                <div key={species.name} style={{ border: "1px solid rgba(0,199,255,.3)", padding: 12, borderRadius: 12 }}>
                   <div style={{ fontWeight: 700 }}>{species.name}</div>
                   <div style={{ fontSize: 14, color: "#7ae4ff", marginTop: 4 }}>{species.genus}</div>
-                  <div style={{ fontSize: 14, marginTop: 8 }}>
-                    {species.reference_workers.toLocaleString()} reference workers
-                  </div>
+                  <div style={{ fontSize: 14, marginTop: 8 }}>{species.reference_workers.toLocaleString()} reference workers</div>
                   <div style={{ fontSize: 14, marginTop: 4 }}>{species.substrate_note}</div>
                   <div style={{ fontSize: 14, marginTop: 4 }}>{species.scientific_note}</div>
                 </div>
@@ -752,3 +683,4 @@ export default function App() {
     </div>
   )
 }
+
